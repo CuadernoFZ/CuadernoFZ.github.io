@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi cuaderno de notas</title>
+<meta name="claude:search" content="Calculadora de medias para estudiantes. Creas asignaturas, añades exámenes con su porcentaje y nota, y ves la media ponderada y la nota que necesitas. Tiene aspecto de cuaderno escolar.">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--papel:#fbfdff;--linea:#d3e3f5;--tinta:#1c2d5a;--margen:#e4586a;--fluor:#ffe65c;--hoja:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--papel:#152036;--linea:#263655;--tinta:#e6eeff;--margen:#ff8291;--fluor:#6b5c00;--hoja:#1c2943;color-scheme:dark}}
+:root[data-theme=dark]{--papel:#152036;--linea:#263655;--tinta:#e6eeff;--margen:#ff8291;--fluor:#6b5c00;--hoja:#1c2943;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:var(--tinta);background:var(--papel) repeating-linear-gradient(transparent 0 27px,var(--linea) 27px 28px)}
+main{max-width:640px;margin:auto;padding:20px 14px 60px 34px;border-left:2px solid var(--margen);margin-left:max(10px,calc(50% - 320px));margin-right:auto;min-height:100vh}
+h1,h2{font-weight:800;margin:0}
+h1{font-size:1.8rem;margin-top:12px}h2{font-size:1.35rem}
+mark{background:var(--fluor);color:inherit;padding:0 6px}
+section{background:var(--hoja);border:2px solid var(--tinta);border-radius:6px;padding:14px;margin-top:18px;box-shadow:4px 4px 0 var(--linea)}
+label{display:block}select,input{font:inherit;color:inherit;background:var(--papel);border:2px solid var(--linea);border-radius:6px;padding:8px;width:100%;min-width:0}
+button{font:inherit;font-weight:800;color:inherit;background:var(--fluor);border:2px solid var(--tinta);border-radius:6px;padding:8px 12px;cursor:pointer}
+button.x{background:none;border:0;color:var(--margen)}
+:focus-visible{outline:3px solid var(--margen)}
+form,.cab{display:flex;gap:8px;align-items:center}
+.cab{justify-content:space-between}
+.fila{display:grid;grid-template-columns:1fr 72px 72px 36px;gap:6px;margin:6px 0;align-items:center}
+.fila small{font-weight:700}
+.media{font-weight:800;font-size:2.6rem;line-height:1}
+nav{position:fixed;top:0;bottom:0;left:0;width:250px;overflow-y:auto;background:var(--hoja);border-right:2px solid var(--tinta);padding:calc(14px + env(safe-area-inset-top,0px)) 12px calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-100%);visibility:hidden;z-index:5}
+.abierto nav{transform:none;visibility:visible}
+.botones button{display:block;width:100%;text-align:left;margin-bottom:8px;background:var(--papel)}
+.botones button[aria-current=true]{background:var(--fluor)}
+nav form{margin-top:14px}
+@media(min-width:900px){body.abierto{padding-left:250px}.abierto main{margin-left:auto}}
+.mal{color:var(--margen)}
+p{margin:8px 0}
+</style>
+</head>
+<body>
+<nav id="menu" aria-label="Asignaturas"></nav>
+<main>
+<button id="abrir" aria-controls="menu">☰ Asignaturas</button>
+<h1><mark>Mi cuaderno de notas</mark></h1>
+<p id="global"></p>
+<section id="carrera"><h2>Mi carrera objetivo</h2>
+<p><label>Carrera<select data-c="carrera"></select></label></p>
+<p><label>Dónde quiero estudiar<select data-c="lugar"><option value="">Me da igual</option><option>Alicante</option><option>Aragón</option><option>Asturias</option><option>Castellón</option><option>Cataluña</option><option>Galicia</option><option>Madrid</option><option>Valencia</option></select></label></p>
+<p><label>Universidad concreta (opcional)<select data-c="uni"></select></label></p>
+<div id="opciones"></div>
+<p id="manual"><label>Nota de corte (de 5 a 14)<input data-c="corte" inputmode="decimal" placeholder="Ej. 9,5"></label></p>
+<p><label>Nota que espero en la PAU, fase obligatoria (0 a 10)<input data-c="pau" inputmode="decimal" placeholder="Ej. 7"></label></p>
+<p><label>Puntos extra que espero en la fase voluntaria (0 a 4)<input data-c="extra" inputmode="decimal" placeholder="0"></label></p>
+<p><label>Mi nota de admisión, si ya la sé (opcional, 5 a 14)<input data-c="nota" inputmode="decimal"></label></p>
+<div id="plan"></div>
+<h2>Alternativas</h2><div id="alt"></div>
+<p><small>Selección de grados de universidades públicas de Aragón, Asturias, Cataluña, Galicia, Madrid y la Comunitat Valenciana. Curso 2026-27, cupo general, primera adjudicación ordinaria. Documentos oficiales: <a href="https://www.uc3m.es/grado/media/grado/doc/archivo/doc_notas-corte-2627/notas-de-corte---dum---2026-2027---extraordinaria-2.pdf" target="_blank" rel="noopener" style="color:inherit">Madrid</a>, <a href="https://www.uv.es/graus/admissio/1_NOTAS%20CORTE%202026-2027_Adjudicaci%c3%b3n%2010%20julio.pdf" target="_blank" rel="noopener" style="color:inherit">Valencia</a>, <a href="https://universitats.gencat.cat/web/.content/02_preinscripcio/enllac-documents/notes-de-tall/Notes-tall-1a-assignacio_juny_2026.pdf" target="_blank" rel="noopener" style="color:inherit">Cataluña</a> y <a href="https://academico.unizar.es/sites/academico/files/archivos/acceso/admisgrado/corte/grado2627j.pdf" target="_blank" rel="noopener" style="color:inherit">Aragón</a>. También <a href="https://www.ciug.gal/uploads/PDF/2026/Acceso/6a4e059db8812978315901primeiroprazo2026.pdf" target="_blank" rel="noopener" style="color:inherit">Galicia</a> y <a href="https://www.uniovi.es/en/actualidad/noticias/-/asset_publisher/Ru0cAJNPrm1m/content/id/15245597" target="_blank" rel="noopener" style="color:inherit">Asturias</a>. Cambian cada año.</small></p></section>
+<form id="nueva"><input id="nombre" placeholder="Nueva asignatura" aria-label="Nombre de la asignatura" maxlength="40"><button>Crear</button></form>
+<div id="lista"></div>
+</main>
+<script>
+let datos=[],guarda=true;
+try{datos=JSON.parse(localStorage.getItem('notas'))||[]}catch(e){}
+const $=s=>document.querySelector(s);
+const num=v=>{const t=String(v).trim().replace(',','.');return t===''?null:Number(t)};
+const fmt=n=>n.toLocaleString('es-ES',{maximumFractionDigits:2});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function salvar(){try{localStorage.setItem('notas',JSON.stringify(datos))}catch(e){guarda=false}}
+function calc(a){
+  let puntos=0,hecho=0,total=0,error='';
+  for(const e of a.ex){
+    const p=num(e.p),n=num(e.n);
+    if(p!==null){if(!(p>=0&&p<=100))error='Cada porcentaje debe estar entre 0 y 100.';else total+=p}
+    if(n!==null){
+      if(!(n>=0&&n<=10))error='Las notas van de 0 a 10.';
+      else if(p>0){puntos+=n*p;hecho+=p}
+    }
+  }
+  if(total>100.001)error='Los porcentajes suman '+fmt(total)+' %. No pueden pasar de 100.';
+  return{puntos,hecho,total,error,media:!error&&hecho?puntos/hecho:null};
+}
+let car={};
+try{car=JSON.parse(localStorage.getItem('carrera'))||{}}catch(e){}
+const D={'Medicina':'UMH 13.166,UA 13.172,UV 13.171,UJI 13.021','Enfermería':'UMH 11.829,UA 11.883,UV 11.991,UV Ontinyent 11.604,UJI 11.652','Fisioterapia':'UMH 11.414,UV 11.711','Odontología':'UV 12.976','Farmacia':'UMH 11.379,UV 11.778','Psicología':'UMH 11.134,UV 10.949,UJI 10.524','Nutrición':'UA 10.414,UV 10.403','Biología':'UA 10.578,UV 11.315','Biotecnología':'UMH 11.698,UV 11.834,UPV 12.344','ADE':'UMH 7.756,UMH Orihuela 6.947,UA 7.325,UV 8.99,UV Ontinyent 6.898,UJI 7.92,UPV 10.7,UPV Alcoy 6.684','Economía':'UA 9.15,UV 9.484,UJI 7.886','Derecho':'UMH 8.698,UA 9.656,UV 9.29,UJI 8.634','Criminología':'UA 8.714,UV 9.767,UJI 8.454','Maestro Primaria':'UA 10.093,UV 10.449,UJI 10.308','Maestro Infantil':'UA 9.314,UA Alcoy 9.096,UV 9.862,UV Ontinyent 9.26,UJI 9.582','Ciencias del Deporte':'UMH 10.32,UA 11.1,UV 11.063,UV Ontinyent 10.352,UJI 10.7','Periodismo':'UMH 8.258,UV 10.514,UJI 7.582','Comunicación Audiovisual':'UMH 10.01,UV 10.934,UJI 8.8,UPV Gandía 10.248','Ingeniería Informática':'UMH 8.251,UA 9.09,UV 9.398,UJI 8.27,UPV 9.673,UPV Alcoy 8.28','Inteligencia Artificial':'UA 10.981,UPV 10.968,UPV Alcoy 8.34','Ingeniería Aeroespacial':'UA 12.878,UPV 13.275','Ingeniería Biomédica':'UA 12.164,UPV 12.498','Ingeniería Mecánica':'UMH 9.722,UJI 9.688,UPV 12.586,UPV Alcoy 10.197','Ingeniería Química':'UA 10.423,UV 10.333,UJI 9.202,UPV 11.228,UPV Alcoy 8.784','Ingeniería Civil':'UA 9.244,UPV 10.47','Arquitectura':'UA 9.604,UPV 10.262','Matemáticas':'UA 12.403,UV 12.096','Física':'UA 11.976,UV 12.298','Química':'UA 10.97,UV 10.739,UJI 10.104','Marketing':'UA 9.254,UJI 9.114','Estudios Ingleses':'UA 8.232,UV 9.316,UJI 7.072','Turismo':'UA 7.566,UV 6.054,UJI 5','Historia':'UA 5.407,UV 6.4','Bellas Artes':'UMH 5.243,UPV 9.26'};
+const M={'Medicina':'UCM 13.053,UAM 12.95,UAH 12.824,URJC Alcorcón 12.889','Enfermería':'UCM 11.483,UAM 11.56,UAH 11.318,UAH Torrejón 11.241,URJC Alcorcón 11.56','Fisioterapia':'UCM 11.42,UAH 10.862,UAH Torrejón 10.729,URJC Alcorcón 11.02','Odontología':'UCM 12.728,URJC Alcorcón 12.672','Farmacia':'UCM 11.778,UAH 11.46,URJC Alcorcón 11.79','Psicología':'UCM 10.544,UAM 11.07,URJC Alcorcón 11.068','Nutrición':'UCM 10.106,UAM 9.999','Biología':'UCM 9.869,UAM 9.654,UAH 9.615,URJC Móstoles 9.814','Biotecnología':'UCM 12.366,UPM 12.623','ADE':'UCM 9.433,UAM 10.3,UAH 9.17,UC3M Getafe 11.566,UC3M Colmenarejo 10.996,URJC Fuenlabrada 8.276,URJC Móstoles 8.433,URJC Vicálvaro 8.06','Economía':'UCM 8.886,UAM 9.97,UAH 7.895,UC3M 11.508,URJC Vicálvaro 8.789','Derecho':'UCM 8.154,UAM 9.88,UAH 8.016,UC3M Getafe 11.613,UC3M Colmenarejo 10.817,URJC Fuenlabrada 9.618,URJC Móstoles 9.02,URJC Vicálvaro 8.15','Criminología':'UCM 10.854,URJC Alcorcón 10.141,URJC Vicálvaro 10.301','Maestro Primaria':'UCM 9.671,UAM 9.486,UC3M 10.37,URJC Fuenlabrada 9.523,URJC Móstoles 9.48','Maestro Infantil':'UCM 8.629,UAM 8.478,URJC Fuenlabrada 8.94,URJC Móstoles 8.916','Ciencias del Deporte':'UCM 10.49,UAM 10.364,UAH 10.39,UPM 8.253,URJC Fuenlabrada 10.719','Periodismo':'UCM 5,UC3M 8.813,URJC Fuenlabrada 7.189,URJC Vicálvaro 6.619','Comunicación Audiovisual':'UCM 9.635,UC3M 10.223,URJC Fuenlabrada 8.018,URJC Vicálvaro 8.433','Ingeniería Informática':'UCM 10.492,UAM 10.531,UAH 10.483,UC3M Leganés 11.275,UC3M Colmenarejo 10.445,UPM 9.994,URJC Móstoles 10.43,URJC Vicálvaro 10.175','Inteligencia Artificial':'UC3M Leganés 11.629,UC3M Colmenarejo 10.766,URJC Móstoles 10.237','Ingeniería Aeroespacial':'UC3M 13.322,UPM 12.432,URJC Fuenlabrada 12.124','Ingeniería Biomédica':'UAM 12.436,UC3M 12.74,UPM 12.588,URJC Fuenlabrada 12.19','Ingeniería Mecánica':'UC3M 11.85,UPM 11.999,URJC Móstoles 11.496','Ingeniería Química':'UCM 11.048,UAM 10.616,UPM Castellana 11.764,UPM Embajadores 10.884,URJC Móstoles 10.48','Ingeniería Civil':'UPM 10.425','Arquitectura':'UPM 10.8,UAH 10.23,URJC Fuenlabrada 9.955','Matemáticas':'UCM 11.813,UAM 11.622,UPM 11.461,URJC Móstoles 11.228','Física':'UCM 11.625,UAM 12.024','Química':'UCM 10.086,UAM 10.044,UAH 9.89','Marketing':'URJC Fuenlabrada 10.003,URJC Móstoles 9.338,URJC Vicálvaro 10.279','Estudios Ingleses':'UCM 5,UAH 5','Turismo':'UCM 5,UAM 5,UC3M 6.875,URJC Fuenlabrada 5','Historia':'UCM 5,UAM 5,UAH 5,URJC Fuenlabrada 7.15','Bellas Artes':'UCM 9.275,URJC Aranjuez 5.7'};
+for(const k in M)D[k]=D[k]?D[k]+','+M[k]:M[k];
+const C={'Medicina':'UB Clínic 12.685,UB Bellvitge 12.5,UAB 12.354,UPF 12.534,UdG 12.302,UdL 12.344,URV 12.426,UZ Zaragoza 12.904,UZ Huesca 12.796,UZ Teruel 12.823','Enfermería':'UB Clínic 11.404,UB Bellvitge 10.714,UAB 10.679,UdG 10.34,UdL 10.926,URV 10.806,UZ Zaragoza 11.888,UZ Huesca 11.775,UZ Teruel 11.77','Fisioterapia':'UAB 10.952,UdL 10.81,URV 9.964,UZ 11.632','Odontología':'UB 12.43,UZ Huesca 12.69','Farmacia':'UB 11.034','Psicología':'UB 9.66,UAB 9.766,UdG 9.728,UdL 9.726,URV 9.35,UZ Teruel 10.613','Nutrición':'UB 10.084,UdL 8.032,URV 7.688,UZ Huesca 9.88','Biología':'UB 10.682,UAB 10.678,UdG 9.414','Biotecnología':'UB 11.446,UAB 10.989,UdG 10.17,UdL 9.971,URV 10.282,UZ 12.233','ADE':'UB 9.34,UPF 10.906,UAB 9.732,UdG 9.092,UdL 7.974,URV 8.302,UZ Zaragoza 8.003,UZ Huesca 5,UZ Teruel 5','Economía':'UB 9.23,UPF 10.722,UAB 9.228,UdG 8.848,URV 8.166,UZ 5','Derecho':'UB 9.736,UPF 10.92,UAB 9.708,UdG 8.474,UdL 8.084,URV 8.744,UZ 9.916','Criminología':'UB 9.516,UAB 9.796,UdG 8.672','Maestro Primaria':'UB 8.972,UAB 9.401,UdG 9.176,URV 9.008,UZ Zaragoza 10.541,UZ Huesca 9.37,UZ Teruel 8.344','Maestro Infantil':'UB 8.42,UAB 8.512,UdG 8.142,UdL 5,URV 7.83,UZ Zaragoza 9.927,UZ Huesca 8.653,UZ Teruel 7.62','Ciencias del Deporte':'UB 10.135,UdL 9.189,UZ Huesca 11.081','Periodismo':'UPF 10.8,UAB 9.864,URV 9.06,UZ 10.449','Comunicación Audiovisual':'UB 11.086,UPF 11.67,UAB 10.855,URV 9.706','Ingeniería Informática':'UB 9.59,UPC 10.008,UAB 9.182,UPF 9.9,UdG 8.147,UdL 7.918,URV 8.31,UZ Zaragoza 9.186,UZ Teruel 7.41','Inteligencia Artificial':'UPC 11.514,UAB 10.497','Ingeniería Aeroespacial':'UPC Terrassa 12.432,UPC Castelldefels 11.004','Ingeniería Biomédica':'UB 12.255,UPC 11.546,UPF 11.862,UdG 10.53,URV 10.068,UZ 12.18','Ingeniería Mecánica':'UPC 9.954,UdG 8.022,URV 7.949,UZ 8.782','Ingeniería Química':'UB 10.11,UPC 9.042,UAB 8.91,UdG 8.17,URV 8.653,UZ 9.72','Ingeniería Civil':'UPC 9.846,UZ La Almunia 6.61','Arquitectura':'UPC Barcelona 9.838,UPC Sant Cugat 10.142,UdG 9.762,URV 9.348,UZ 10.54','Matemáticas':'UB 11.87,UPC 12.552,UAB 11.632,UZ 10.863','Física':'UB 11.61,UAB 11.6,UZ 11.268','Química':'UB 9.234,UAB 9.066,UdG 8.202,URV 8.528,UZ 10.367','Marketing':'UZ 8.374','Estudios Ingleses':'UB 5,UAB 5,UdL 5,UZ 5.875','Turismo':'UAB 5,UdG 5.934,UdL 5,UZ 5','Historia':'UB 5,UAB 5,UdG 5,UdL 5,URV 6.088,UZ 5','Bellas Artes':'UB 8.172,UZ Teruel 7.092'};
+for(const k in C)D[k]=D[k]?D[k]+','+C[k]:C[k];
+const G={'Medicina':'USC 12.844,UO 13.05','Enfermería':'UDC A Coruña 11.826,UDC Ferrol 11.091,USC Santiago 11.94,USC Lugo 11.246,UVigo Ourense 11.19,UVigo Pontevedra 11.224,UVigo Vigo 11.466,UO Oviedo 12.526,UO Gijón 12.27','Fisioterapia':'UDC 11.06,UVigo Pontevedra 10.974,UO 12.186','Odontología':'USC 12.815,UO 12.948','Farmacia':'USC 11.011','Psicología':'USC 11.33,UO 11.95','Nutrición':'USC Lugo 8.49','Biología':'UDC 9.132,USC 10.51,UVigo 9.754,UO 11.609','Biotecnología':'USC 12.288,UO 12.765','ADE':'UDC 8.406,USC Santiago 7.65,USC Lugo 5,UVigo Vigo 5.963,UVigo Ourense 5,UO 6.931','Economía':'UDC 7.27,USC 5,UVigo 5.476,UO 5.45','Derecho':'UDC 9.277,USC 9.464,UVigo Vigo 8.66,UVigo Ourense 8.048,UO 7.392','Criminología':'USC 9.844,UO 11.734','Maestro Primaria':'UDC 9.89,USC Santiago 9.776,USC Lugo 9.144,UVigo Pontevedra 9.674,UVigo Ourense 9.192,UVigo Vigo 6.628,UO 10.252','Maestro Infantil':'UDC 9.001,USC Santiago 9.538,USC Lugo 8.36,UVigo Pontevedra 8.856,UVigo Ourense 8.251,UO 9.932','Ciencias del Deporte':'UDC 10.596,UVigo Pontevedra 10.01,UO 11.532','Periodismo':'USC 9.502','Comunicación Audiovisual':'UDC 9.7,USC 9.546,UVigo Pontevedra 8.81','Ingeniería Informática':'UDC 9.176,USC 9.944,UVigo Ourense 7.764,UO Oviedo 9.866,UO Gijón 8.366','Inteligencia Artificial':'UDC 10.526,USC 10.412,UVigo Ourense 8.743','Ingeniería Aeroespacial':'UVigo Ourense 12.316','Ingeniería Biomédica':'UVigo 11.414','Ingeniería Mecánica':'UDC Ferrol 9.2,UVigo 10.478,UO 7.511','Ingeniería Química':'USC 9.6,UO 10.456','Ingeniería Civil':'USC Lugo 5,UO Mieres 8.828','Arquitectura':'UDC 9.95','Matemáticas':'USC 12.214,UO 12.168','Física':'USC 11.942,UO 11.853','Química':'UDC 9.114,USC 9.856,UVigo 8.484,UO 10.868','Estudios Ingleses':'UDC 5,USC 5,UO 5','Turismo':'UDC 5,UVigo Ourense 5,UO 5.41','Historia':'USC 8.718,UO 6.418','Bellas Artes':'UVigo Pontevedra 5'};
+for(const k in G)D[k]=D[k]?D[k]+','+G[k]:G[k];
+const prov=s=>/^(USC|UDC|UVigo)\b/.test(s)?'Galicia':/^UO\b/.test(s)?'Asturias':/^(UB|UAB|UPC|UPF|UdG|UdL|URV)\b/.test(s)?'Cataluña':/^UZ\b/.test(s)?'Aragón':/^(UCM|UAM|UAH|UC3M|UPM|URJC)/.test(s)?'Madrid':s.includes('Alcoy')||/^(UA|UMH)/.test(s)?'Alicante':s.startsWith('UJI')?'Castellón':'Valencia';
+const U={UA:'Universidad de Alicante',UMH:'Miguel Hernández (Elche)',UJI:'Jaume I (Castellón)',UPV:'Politècnica de València',UV:'Universitat de València',UCM:'Complutense de Madrid',UAM:'Autónoma de Madrid',UC3M:'Carlos III',UPM:'Politécnica de Madrid',URJC:'Rey Juan Carlos',UAH:'Universidad de Alcalá',UB:'Universitat de Barcelona',UAB:'Autònoma de Barcelona',UPC:'Politècnica de Catalunya',UPF:'Pompeu Fabra',UdG:'Universitat de Girona',UdL:'Universitat de Lleida',URV:'Rovira i Virgili (Tarragona)',UZ:'Universidad de Zaragoza',USC:'Santiago de Compostela',UDC:'A Coruña',UVigo:'Universidade de Vigo',UO:'Universidad de Oviedo'};
+function ofertas(){
+  return(D[car.carrera]||'').split(',').filter(Boolean).map(t=>{const i=t.lastIndexOf(' ');return{s:t.slice(0,i),c:Number(t.slice(i+1))}})
+   .filter(o=>(!car.lugar||prov(o.s)===car.lugar)&&(!car.uni||o.s.split(' ')[0]===car.uni)).sort((a,b)=>a.c-b.c);
+}
+function menus(){
+  const s=$('[data-c=carrera]');
+  s.innerHTML='<option value="">Otra (escribo la nota de corte)</option>'+Object.keys(D).sort((a,b)=>a.localeCompare(b,'es')).map(k=>`<option>${k}</option>`).join('');
+  s.value=car.carrera||'';
+  const u=$('[data-c=uni]');
+  u.innerHTML='<option value="">Cualquiera</option>'+Object.keys(U).filter(k=>!car.carrera||D[car.carrera].split(',').some(t=>t.split(' ')[0]===k&&(!car.lugar||prov(t)===car.lugar))).map(k=>`<option value="${k}">${U[k]}</option>`).join('');
+  u.value=car.uni||'';if(u.selectedIndex<0){car.uni='';u.value=''}
+  $('#manual').hidden=!!car.carrera;
+  const l=ofertas();
+  $('#opciones').innerHTML=!car.carrera?'':l.length?'<p>Notas de corte:<br>'+l.map(o=>`${o.s}: <b>${fmt(o.c)}</b>`).join('<br>')+(l.length>1?'<br><small>Tu objetivo usa la más baja.</small>':'')+'</p>':'<p class="mal">No tengo esa carrera en ese lugar. Cambia el lugar o la universidad.</p>';
+}
+function objetivo(){
+  const c=car.carrera?(ofertas()[0]?.c??null):num(car.corte??''),p=num(car.pau??''),x=num(car.extra??'')??0;
+  if(!(c>=5&&c<=14&&p>=0&&p<=10&&p!==null&&x>=0&&x<=4))return null;
+  return{c,p,x,bach:(c-x-0.4*p)/0.6};
+}
+const arriba=v=>fmt(Math.ceil(v*100-1e-7)/100);
+function plan(){
+  const o=objetivo(),m=datos.map(a=>calc(a).media).filter(v=>v!==null);
+  let h='<p>Elige carrera y escribe la PAU que esperas para saber tu objetivo real.</p>';
+  if(o){
+    h=o.bach>10+1e-9?`<p class="mal"><b>Con esa PAU no llegas: necesitarías un ${arriba(o.bach)} de Bachillerato. Sube la PAU o los puntos extra.</b></p>`
+      :`<p><mark>Objetivo: ${arriba(Math.max(5,o.bach))} de media de Bachillerato.</mark></p>`;
+    if(o.p<4)h+='<p class="mal">Necesitas al menos un 4 en la fase obligatoria para acceder.</p>';
+    if(m.length){const b=m.reduce((s,v)=>s+v,0)/m.length,pau=(o.c-o.x-0.6*b)/0.4;
+      h+=pau>10+1e-9?'<p class="mal">Con tu media actual no alcanzaría ni con un 10 en la PAU.</p>':`<p>Si mantienes tu media actual (${fmt(b)}), necesitas un ${arriba(Math.max(4,pau,(5-0.6*b)/0.4))} en la PAU.</p>`}
+  }
+  $('#plan').innerHTML=h;
+  $('#alt').innerHTML=alternativas();
+  $('#global').innerHTML+=datos.map(a=>`<br><b>${esc(a.nom)}</b>${prox(a,calc(a))}`).join('');
+}
+function prox(a,r){
+  if(r.error)return'';
+  const o=objetivo(),meta=o&&o.bach<=10?Math.max(5,o.bach):num(a.meta);
+  if(!(meta>=0&&meta<=10))return'<p><b>Siguiente examen: escribe tu objetivo (0 a 10) para calcularlo.</b></p>';
+  const p=a.ex.find(e=>num(e.n)===null&&num(e.p)>0);
+  if(!p)return'<p><b>Siguiente examen: añade uno sin nota y con su porcentaje.</b></p>';
+  const x=(meta*100-r.puntos)/(100-r.hecho),t=`Siguiente examen (${esc(p.t)}): `;
+  const q=x<=0?'ya tienes asegurado tu objetivo':x>10?'ni con un 10 en todo lo que queda llegas al objetivo':`necesitas un ${fmt(Math.ceil(x*100-1e-7)/100)}`;
+  return`<p><mark><b>${t}${q}</b></mark>${x>0&&num(p.p)<100-r.hecho?' <small>(sacando lo mismo en el resto)</small>':''}</p>`;
+}
+function alternativas(){
+  if(!car.carrera)return'<p><small>Elige una carrera para ver dónde puedes entrar.</small></p>';
+  const m=datos.map(a=>calc(a).media).filter(v=>v!==null),p=num(car.pau??'');
+  let n=num(car.nota??'');
+  if(n===null&&m.length&&p>=4&&p<=10)n=0.6*m.reduce((s,v)=>s+v,0)/m.length+0.4*p+(num(car.extra??'')||0);
+  if(!(n>=5&&n<=14))return'<p><small>Para ver alternativas, escribe tu nota de admisión, o pon notas y la PAU que esperas.</small></p>';
+  const l=D[car.carrera].split(',').map(t=>{const i=t.lastIndexOf(' ');return{s:t.slice(0,i),c:Number(t.slice(i+1))}});
+  const si=l.filter(o=>o.c<=n).sort((a,b)=>b.c-a.c),linea=o=>`${o.s} (${prov(o.s)}): <b>${fmt(o.c)}</b>`;
+  if(!si.length){const o=l.sort((a,b)=>a.c-b.c)[0];return`<p>Con un ${fmt(n)} aún no entras. La más cercana es ${linea(o)}: te faltan ${fmt(o.c-n)}.</p>`}
+  return`<details open><summary><b>Con un ${fmt(n)} podrías entrar en ${si.length} opciones</b></summary><p>${si.map(linea).join('<br>')}</p></details>`;
+}
+function resumen(a){
+  const r=calc(a);
+  if(r.error)return`<p class="mal"><b>${r.error}</b></p>`;
+  let h=r.media===null?'<p>Pon una nota y su porcentaje para ver tu media.</p>'
+    :`<div class="media ${r.media<5?'mal':''}">${fmt(r.media)}</div><p>Media de lo evaluado (${fmt(r.hecho)} % del curso). Ya tienes asegurados ${fmt(r.puntos/100)} puntos de 10.</p>`;
+  const o=objetivo(),auto=o&&o.bach<=10,meta=auto?Math.max(5,o.bach):num(a.meta),resto=100-r.hecho;
+  h=prox(a,r)+h;
+  if(auto)h+=`<p><small>Objetivo según tu carrera: ${arriba(meta)}.</small></p>`;
+  const faltan=a.ex.filter(e=>num(e.n)===null&&num(e.p)>0).map(e=>esc(e.t)+' ('+fmt(num(e.p))+' %)').join(', ');
+  if(meta!==null&&meta>=0&&meta<=10){
+    const falta=meta*100-r.puntos;
+    if(falta<=1e-9)h+='<p><b>Ya has asegurado tu objetivo. 🎉</b></p>';
+    else if(resto<=1e-9)h+='<p class="mal"><b>Con todo evaluado, no llegas al objetivo.</b></p>';
+    else{const x=falta/resto;
+      h+=x>10+1e-9?`<p class="mal"><b>El objetivo ya no es posible: necesitarías un ${fmt(x)}.</b></p>`
+      :`<p><mark>Necesitas un ${fmt(Math.ceil(x*100-1e-7)/100)} de media en el ${fmt(resto)} % que queda.</mark></p>${faltan?`<p>Pendiente: ${faltan}.</p>`:''}`}
+  }
+  if(r.total<99.999)h+=`<p><small>Tus porcentajes suman ${fmt(r.total)} %. Falta repartir ${fmt(100-r.total)} %.</small></p>`;
+  return h;
+}
+function global(){
+  const m=datos.map(a=>calc(a).media).filter(x=>x!==null);
+  $('#global').innerHTML=(m.length?`Media de tus asignaturas: <b>${fmt(m.reduce((s,x)=>s+x,0)/m.length)}</b>`:'Crea una asignatura en el menú ☰ para empezar.')+(guarda?'':' (Este navegador no puede guardar tus datos.)');
+  plan();
+}
+function pintar(){
+  $('#lista').innerHTML=datos.map((a,i)=>`<section data-a="${i}">
+  <div class="cab"><h2>${esc(a.nom)}</h2><button class="x" data-ac="borrarA">Borrar</button></div>
+  <div class="fila"><small>Examen o trabajo</small><small>Cuenta %</small><small>Nota</small></div>
+  ${a.ex.map((e,j)=>`<div class="fila" data-e="${j}">
+   <input data-k="t" value="${esc(e.t)}" aria-label="Nombre">
+   <input data-k="p" value="${esc(e.p)}" inputmode="decimal" aria-label="Porcentaje">
+   <input data-k="n" value="${esc(e.n)}" inputmode="decimal" placeholder="–" aria-label="Nota">
+   <button class="x" data-ac="borrarE" aria-label="Quitar">✕</button></div>`).join('')}
+  <button data-ac="add">Añadir examen o factor</button>
+  <p>Mi objetivo (si no usas carrera): <input data-k="meta" value="${esc(a.meta)}" inputmode="decimal" style="width:72px" aria-label="Nota objetivo"></p>
+  <div class="res">${resumen(a)}</div></section>`).join('');
+  global();
+  menu();
+}
+let sel=-1;
+const ancho=matchMedia('(min-width:900px)');
+function plegar(abrir){document.body.classList.toggle('abierto',abrir);$('#abrir').setAttribute('aria-expanded',abrir)}
+function menu(){
+  const boton=(i,t)=>`<button data-v="${i}" aria-current="${i===sel}">${t}</button>`;
+  $('#lista-menu').innerHTML=boton(-1,'Resumen y carrera')+datos.map((a,i)=>boton(i,esc(a.nom))).join('');
+  $('#carrera').hidden=$('#global').hidden=sel!==-1;
+  document.querySelectorAll('#lista section').forEach(s=>s.hidden=Number(s.dataset.a)!==sel);
+}
+$('#menu').innerHTML='<p><button id="cerrar">✕ Cerrar</button></p><div id="lista-menu"></div>';
+$('#menu').append($('#nueva'));
+$('#menu').onclick=ev=>{
+  if(ev.target.id==='cerrar')return plegar(false);
+  const b=ev.target.closest('[data-v]');if(!b)return;
+  sel=Number(b.dataset.v);menu();if(!ancho.matches)plegar(false);scrollTo(0,0)};
+$('#lista-menu').className='botones';
+$('#abrir').onclick=()=>plegar(!document.body.classList.contains('abierto'));
+plegar(ancho.matches);
+$('#nueva').onsubmit=ev=>{ev.preventDefault();const nom=$('#nombre').value.trim();if(!nom)return;
+  datos.push({nom,meta:'5',ex:[{t:'Examen 1',p:'30',n:''},{t:'Examen 2',p:'30',n:''},{t:'Examen final',p:'40',n:''}]});
+  $('#nombre').value='';sel=datos.length-1;salvar();pintar();if(!ancho.matches)plegar(false)};
+$('#lista').oninput=ev=>{const s=ev.target.closest('section'),a=datos[s.dataset.a],f=ev.target.closest('[data-e]'),k=ev.target.dataset.k;
+  (f?a.ex[f.dataset.e]:a)[k]=ev.target.value;salvar();s.querySelector('.res').innerHTML=resumen(a);global()};
+$('#lista').onclick=ev=>{const b=ev.target.closest('[data-ac]');if(!b)return;const i=b.closest('section').dataset.a,ac=b.dataset.ac;
+  if(ac==='borrarA'){if(b.textContent!=='¿Seguro? Borrar'){b.textContent='¿Seguro? Borrar';return}datos.splice(i,1);sel=-1}
+  if(ac==='add')datos[i].ex.push({t:'Trabajo',p:'',n:''});
+  if(ac==='borrarE')datos[i].ex.splice(b.closest('[data-e]').dataset.e,1);
+  salvar();pintar()};
+document.querySelectorAll('[data-c]').forEach(el=>{el.value=car[el.dataset.c]??'';el.oninput=()=>{car[el.dataset.c]=el.value;menus();try{localStorage.setItem('carrera',JSON.stringify(car))}catch(e){guarda=false}pintar()}});
+menus();
+pintar();
+</script>
+</body>
+</html>
